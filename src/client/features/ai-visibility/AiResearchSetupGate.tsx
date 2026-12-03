@@ -173,9 +173,15 @@ export function AiResearchSetupGate({
           ? "DataForSEO rejected its credentials. Check the API key on this OpenSEO server."
           : knownFailure === "openrouter_key"
             ? "OpenRouter is not configured on this OpenSEO server. Check OPENROUTER_API_KEY."
-            : knownFailure === "model_output"
-              ? "The AI model did not return valid research. Try again."
-              : null;
+            : knownFailure === "openai_key"
+              ? "OpenAI is not configured on this OpenSEO server. Check AI_PROVIDER and OPENAI_API_KEY."
+              : knownFailure === "openrouter_credits"
+                ? "The configured OpenRouter account has no credits. Add credits to that account or switch to OpenAI, then try again."
+                : knownFailure === "openai_quota"
+                  ? "The configured OpenAI account has no available API quota. Check its API billing and limits, then try again."
+                  : knownFailure === "model_output"
+                    ? "The AI model did not return valid research. Try again."
+                    : null;
     return (
       <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
         <section

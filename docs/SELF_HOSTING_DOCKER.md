@@ -66,6 +66,9 @@ docker compose up -d --force-recreate init web crawl-gateway
 | `OPENROUTER_API_KEY`                       | SAM conversations, website research and summaries                                                                          |
 | `OPENROUTER_BASE_URL`                      | Optional base URL of another OpenAI-compatible server (vLLM, LiteLLM, Ollama); set `OPENROUTER_MODEL` to a model it serves |
 | `OPENROUTER_MODEL`                         | Optional model override                                                                                                    |
+| `AI_PROVIDER`                              | Set to `openai` to call OpenAI directly instead of OpenRouter                                                              |
+| `OPENAI_API_KEY`                           | Required when `AI_PROVIDER=openai`; use a key from an API organization with available quota                                |
+| `OPENAI_MODEL`                             | Optional direct OpenAI model override; defaults to `gpt-5.2`                                                               |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Search Console and Analytics linking with your own Google OAuth app                                               |
 | `CONTEXT_API_KEY`                          | Optional JavaScript rendering for site audits                                                                              |
 | `GOOGLE_MAPS_API_KEY`                      | Optional map for Local SEO; see [`GOOGLE_MAPS_SETUP.md`](./GOOGLE_MAPS_SETUP.md)                                           |

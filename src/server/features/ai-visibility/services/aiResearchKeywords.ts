@@ -61,6 +61,15 @@ function setupFailure(message: string) {
     return "research_timeout";
   if (message.includes("DATAFORSEO_AUTH_FAILED")) return "dataforseo_auth";
   if (message.includes("OPENROUTER_API_KEY")) return "openrouter_key";
+  if (message.includes("OPENAI_API_KEY")) return "openai_key";
+  if (message.includes("openrouter.ai/settings/credits"))
+    return "openrouter_credits";
+  if (
+    message.includes("credit_balance_exhausted") ||
+    message.includes("insufficient_quota") ||
+    message.includes("You exceeded your current quota")
+  )
+    return "openai_quota";
   if (message.includes("NoObjectGeneratedError")) return "model_output";
   return null;
 }

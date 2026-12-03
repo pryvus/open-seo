@@ -187,6 +187,15 @@ describe("getAiResearchSetup", () => {
       "Error: Missing required environment variable: OPENROUTER_API_KEY",
       "openrouter_key",
     ],
+    [
+      "Error: Missing required environment variable: OPENAI_API_KEY",
+      "openai_key",
+    ],
+    [
+      "AI_APICallError: Insufficient credits. This account never purchased credits. Make sure your key is on the correct account or org, and if so, purchase more at https://openrouter.ai/settings/credits",
+      "openrouter_credits",
+    ],
+    ["AI_APICallError: You exceeded your current quota", "openai_quota"],
     ["NoObjectGeneratedError: invalid JSON", "model_output"],
     ["Error: connect ECONNREFUSED 10.0.0.5:5432", null],
   ])("surfaces only a known failure cause for %s", async (message, failure) => {
