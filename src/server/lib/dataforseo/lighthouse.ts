@@ -1,6 +1,6 @@
 import {
   dataforseoPostResponse,
-  readDataforseoResponseText,
+  readDataforseoText,
 } from "@/server/lib/dataforseo/core";
 import {
   assertOk,
@@ -65,12 +65,9 @@ export async function fetchLighthouseResult(input: {
   }
 
   return withParseLock(async () => {
-    // The gateway can pass through a gzip body even when Response.json()
-    // expects plain JSON. Use the same signature-based decoder as other
-    // DataForSEO endpoints, inside the parse lock for this large response.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- task fields are validated by assertOk and the Lighthouse payload parser below
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the envelope is checked by assertOk and the payload parser below
     const body = JSON.parse(
-      await readDataforseoResponseText(response),
+      await readDataforseoText(response),
     ) as DataforseoResponseLike<DataforseoTaskLike>;
     warnIfUpstreamResponseFailed(body, LIGHTHOUSE_PATH);
     // Build the metering envelope before parsing. The provider has already
