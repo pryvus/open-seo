@@ -1,3 +1,4 @@
+import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/server/lib/runtime-env", () => ({
@@ -14,6 +15,43 @@ afterEach(() => {
 });
 
 describe("fetchLighthouseResult", () => {
+  it("parses a gzip response passed through by the provider gateway", async () => {
+    const payload = {
+      status_code: 20000,
+      tasks: [
+        {
+          id: "task-1",
+          status_code: 20000,
+          path: ["v3", "on_page", "lighthouse", "live", "json"],
+          cost: 0.00425,
+          result: [
+            {
+              requestedUrl: "https://example.com/",
+              finalUrl: "https://example.com/",
+              categories: { performance: { score: 1, auditRefs: [] } },
+              audits: {},
+            },
+          ],
+        },
+      ],
+    };
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(new Uint8Array(gzipSync(JSON.stringify(payload))), {
+        headers: { "Content-Encoding": "gzip" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchLighthouseResult({
+      url: "https://example.com/",
+      strategy: "mobile",
+    });
+
+    expect(result.data.scores.performance).toBe(100);
+    expect(result.billing.costUsd).toBe(0.00425);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("carries billing metadata when parsing fails after a billed success", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json({
