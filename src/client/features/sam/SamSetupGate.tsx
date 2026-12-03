@@ -42,6 +42,17 @@ export function SamSetupGate({
             Open OpenRouter keys
             <ArrowSquareOutIcon aria-hidden />
           </a>
+          {!isEveryAppClientAuthMode() ? (
+            <a
+              className="o-btn o-btn-secondary"
+              href="https://platform.openai.com/api-keys"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open OpenAI API keys
+              <ArrowSquareOutIcon aria-hidden />
+            </a>
+          ) : null}
         </>
       }
     >
@@ -55,14 +66,14 @@ export function SamSetupGate({
         </p>
       ) : (
         <p>
-          SAM, OpenSEO&apos;s in-app AI agent, needs an OpenRouter API key.
-          Create a key on OpenRouter, set it as the{" "}
-          <code>OPENROUTER_API_KEY</code> environment variable, restart OpenSEO,
-          then confirm here.
+          SAM, OpenSEO&apos;s in-app AI agent, needs a provider API key. For
+          OpenRouter, set <code>OPENROUTER_API_KEY</code>. To use OpenAI
+          directly, set <code>AI_PROVIDER=openai</code> and{" "}
+          <code>OPENAI_API_KEY</code>. Restart OpenSEO, then confirm here.
         </p>
       )}
       <p className="o-sam-gate-note">
-        Step-by-step instructions for every deployment are in the{" "}
+        OpenRouter setup steps are in the{" "}
         <Link to="/help/openrouter-api-key">
           OpenRouter API key setup guide
         </Link>

@@ -59,4 +59,14 @@ describe("runSelfhostPreflight", () => {
     expect(itemFor(result, "Search Console")?.level).toBe("warn");
     expect(itemFor(result, "Search Console")?.message).toContain("32");
   });
+
+  it("reports the selected OpenAI key in self-hosted health checks", () => {
+    const result = runSelfhostPreflight({
+      AUTH_MODE: "local_noauth",
+      AI_PROVIDER: "openai",
+      OPENAI_API_KEY: "openai-key",
+    });
+
+    expect(itemFor(result, "AI features")?.message).toBe("OPENAI_API_KEY set");
+  });
 });

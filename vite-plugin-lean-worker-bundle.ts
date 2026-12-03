@@ -30,11 +30,17 @@ const EAGER_DENYLIST: Array<{
     expected: "lazy-loaded behind the facade in src/server/billing/autumn.ts",
   },
   {
-    pattern:
-      /node_modules\/(workers-ai-provider|@ai-sdk\/(openai|anthropic))\//,
+    pattern: /node_modules\/(workers-ai-provider|@ai-sdk\/anthropic)\//,
     expected:
       "aliased to workers-ai-provider-stub.ts (@cloudflare/think's default " +
       "provider path is dead code — our agents construct OpenRouter models)",
+  },
+  {
+    requiresCodeSplitting: true,
+    pattern: /node_modules\/@ai-sdk\/openai\//,
+    expected:
+      "lazy-loaded for direct OpenAI self-hosting (the standalone build " +
+      "uses one module and has a larger runtime heap)",
   },
   {
     pattern: /node_modules\/just-bash\//,

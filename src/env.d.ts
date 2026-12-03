@@ -141,6 +141,10 @@ declare namespace Cloudflare {
     OPENROUTER_BASE_URL?: string;
     // Optional OpenRouter model slug override (defaults in openrouter.ts).
     OPENROUTER_MODEL?: string;
+    // Self-hosted deployments can use OpenAI directly instead of OpenRouter.
+    AI_PROVIDER?: "openai" | "openrouter";
+    OPENAI_API_KEY?: string;
+    OPENAI_MODEL?: string;
   }
 }
 

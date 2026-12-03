@@ -4,11 +4,11 @@ import { KeyIcon } from "@phosphor-icons/react";
 import { Btn, btnClass, Panel } from "@/client/components/optic";
 import { QueryError } from "@/client/components/QueryState";
 import { useSamAccess } from "@/client/features/sam/useSamAccess";
+import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 
 /**
- * AI visibility setup researches the brand and suggests prompts through
- * OpenRouter, so a self-hosted install without a key would only fail after
- * the user starts research. Ask for the key first (hosted always has one).
+ * AI visibility setup requires the selected AI provider. A self-hosted install
+ * without its key would only fail after research starts, so check first.
  */
 export function OpenRouterKeyGate({
   projectId,
@@ -24,7 +24,7 @@ export function OpenRouterKeyGate({
     return (
       <QueryError
         error={access.error}
-        fallback="Could not check the OpenRouter API key."
+        fallback="Could not check the AI provider API key."
         onRetry={access.onRetry}
         isRetrying={access.isRetrying}
       />
@@ -35,21 +35,29 @@ export function OpenRouterKeyGate({
         <span className="o-setup-ic o-warn">
           <KeyIcon aria-hidden />
         </span>
-        <h2 className="o-setup-heading">Add an OpenRouter API key</h2>
+        <h2 className="o-setup-heading">Add an AI provider API key</h2>
         <p className="o-setup-lede">
-          AI visibility uses OpenRouter to research your brand and suggest the
-          prompts worth tracking, so you don&apos;t have to write them yourself.
-          The tracking results, what ChatGPT and other AI engines actually
-          answer, come from your DataForSEO account.
+          AI visibility uses your configured AI provider to research your brand
+          and suggest the prompts worth tracking. The tracking results, what
+          ChatGPT and other AI engines actually answer, come from your
+          DataForSEO account.
         </p>
-        <p className="o-setup-lede">
-          Create a key on OpenRouter, set it as <code>OPENROUTER_API_KEY</code>,
-          restart OpenSEO, then confirm here. The{" "}
-          <Link to="/help/openrouter-api-key">
-            OpenRouter API key setup guide
-          </Link>{" "}
-          has the steps for each deployment.
-        </p>
+        {isEveryAppClientAuthMode() ? (
+          <p className="o-setup-lede">
+            An admin sets <code>OPENROUTER_API_KEY</code> on the Every App
+            gateway, then confirms here. The{" "}
+            <Link to="/help/openrouter-api-key">OpenRouter key guide</Link> has
+            the steps.
+          </p>
+        ) : (
+          <p className="o-setup-lede">
+            For OpenRouter, set <code>OPENROUTER_API_KEY</code>. To use OpenAI
+            directly, set <code>AI_PROVIDER=openai</code> and{" "}
+            <code>OPENAI_API_KEY</code>. Restart OpenSEO, then confirm here. The{" "}
+            <Link to="/help/openrouter-api-key">OpenRouter key guide</Link> has
+            the steps for that option.
+          </p>
+        )}
         <div className="o-setup-actions mt-5">
           <Btn
             variant="primary"
@@ -67,6 +75,16 @@ export function OpenRouterKeyGate({
           >
             Open OpenRouter Keys
           </a>
+          {!isEveryAppClientAuthMode() ? (
+            <a
+              href="https://platform.openai.com/api-keys"
+              target="_blank"
+              rel="noreferrer"
+              className={btnClass("secondary", "lg")}
+            >
+              Open OpenAI API keys
+            </a>
+          ) : null}
         </div>
       </Panel>
     </div>

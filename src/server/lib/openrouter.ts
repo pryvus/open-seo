@@ -3,19 +3,19 @@ import {
   createOpenRouter,
   type LanguageModelV3,
 } from "@openrouter/ai-sdk-provider";
-import { isEveryAppAuthMode } from "@/lib/auth-mode";
+import { isEveryAppAuthMode, isHostedAuthMode } from "@/lib/auth-mode";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { getEnvValueSync, getWorkersEnv } from "@/server/lib/runtime-env";
 
 /**
- * How a deployment reaches OpenRouter: with its own key, or behind an Every
- * App gateway (AUTH_MODE=everyapp) through the gateway's AI proxy, which
- * holds the key. The proxy's host is a placeholder the binding never
- * resolves.
+ * AI access: self-hosted deployments can use OpenRouter or direct OpenAI.
+ * Every App uses its gateway's OpenRouter proxy, whose host is a placeholder
+ * the binding never resolves.
  */
 export type OpenRouterAccess =
   | { apiKey: string; baseURL?: string }
-  | { gatewayFetch: typeof fetch };
+  | { gatewayFetch: typeof fetch }
+  | { openaiApiKey: string; modelId?: string };
 
 const GATEWAY_BASE_URL =
   "https://every-app-gateway.invalid/api/ai/openrouter/api/v1";
@@ -33,8 +33,8 @@ function gatewayOpenRouterFetch(env: object): typeof fetch {
 }
 
 /**
- * This deployment's OpenRouter access, or null without one. Sync for
- * samAccess.
+ * This deployment's configured AI access, or null without a key. Sync for
+ * SAM's Durable Object and the setup gate.
  */
 export function getOpenRouterAccess(env: object): OpenRouterAccess | null {
   if (isBehindEveryAppGateway(env)) {
@@ -46,6 +46,15 @@ export function getOpenRouterAccess(env: object): OpenRouterAccess | null {
       if (error instanceof ConfigurationError) return null;
       throw error;
     }
+  }
+  if (
+    !isHostedAuthMode(getEnvValueSync(env, "AUTH_MODE")) &&
+    getEnvValueSync(env, "AI_PROVIDER") === "openai"
+  ) {
+    const openaiApiKey = getEnvValueSync(env, "OPENAI_API_KEY");
+    return openaiApiKey
+      ? { openaiApiKey, modelId: getEnvValueSync(env, "OPENAI_MODEL") }
+      : null;
   }
   const apiKey = getEnvValueSync(env, "OPENROUTER_API_KEY");
   // Any OpenAI-compatible endpoint that speaks OpenRouter's chat API; unset
@@ -61,7 +70,11 @@ export function buildSamChatModel(
 ): LanguageModelV3 {
   const access = getOpenRouterAccess(env);
   if (!access) {
-    throw new Error("OPENROUTER_API_KEY is required for the SAM agent");
+    throw new Error(
+      getEnvValueSync(env, "AI_PROVIDER") === "openai"
+        ? "OPENAI_API_KEY is required for the SAM agent"
+        : "OPENROUTER_API_KEY is required for the SAM agent",
+    );
   }
   return buildChatAgentModel(
     access,
@@ -70,12 +83,13 @@ export function buildSamChatModel(
   );
 }
 
-/** For server code: the access, or the error a missing key always threw. */
+/** For server code: the selected provider access or its missing-key error. */
 export async function requireOpenRouterAccess(): Promise<OpenRouterAccess> {
-  const access = getOpenRouterAccess((await getWorkersEnv()) ?? {});
+  const env = (await getWorkersEnv()) ?? {};
+  const access = getOpenRouterAccess(env);
   if (!access) {
     throw new Error(
-      "Missing required environment variable: OPENROUTER_API_KEY",
+      `Missing required environment variable: ${getEnvValueSync(env, "AI_PROVIDER") === "openai" ? "OPENAI_API_KEY" : "OPENROUTER_API_KEY"}`,
     );
   }
   return access;
@@ -86,10 +100,9 @@ export async function requireOpenRouterAccess(): Promise<OpenRouterAccess> {
 const DEFAULT_CHAT_AGENT_MODEL = "openai/gpt-5.6-luna";
 
 /**
- * Returns the AI SDK LanguageModel for the chat agent. `usage: { include: true }`
- * turns on OpenRouter usage accounting so each response carries its real USD
- * cost (providerMetadata.openrouter.usage.cost) — which we meter against the
- * shared usage-credit pool.
+ * Returns an AI SDK LanguageModel. OpenRouter usage accounting provides the
+ * real USD cost for hosted billing. Self-hosted OpenAI calls use their own API
+ * account; OpenSEO does not meter that account's spend.
  *
  * Default model: GPT-5.6 Luna at `reasoning.effort: "max"` — "max" is valid at
  * the OpenRouter API for GPT-5.x but missing from the SDK's effort union, so
@@ -105,6 +118,22 @@ export function buildChatAgentModel(
   modelId?: string,
   reasoningEffort: "max" | "high" | "low" = "max",
 ): LanguageModelV3 {
+  if ("openaiApiKey" in access) {
+    const openaiModelId = access.modelId ?? "gpt-5.2";
+    let loaded: Promise<LanguageModelV3> | undefined;
+    const model = () =>
+      (loaded ??= import("./openai-model").then(({ buildOpenAiModel }) =>
+        buildOpenAiModel(access.openaiApiKey, openaiModelId, reasoningEffort),
+      ));
+    return {
+      specificationVersion: "v3",
+      provider: "openai.responses",
+      modelId: openaiModelId,
+      supportedUrls: {},
+      doGenerate: async (options) => (await model()).doGenerate(options),
+      doStream: async (options) => (await model()).doStream(options),
+    };
+  }
   const model = modelId ?? DEFAULT_CHAT_AGENT_MODEL;
   const openrouter =
     "apiKey" in access
