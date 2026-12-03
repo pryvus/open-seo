@@ -204,6 +204,25 @@ describe("getAiResearchSetup", () => {
     expect(setup).toMatchObject({ status: "failed", failure });
     expect(JSON.stringify(setup)).not.toContain(message);
   });
+
+  it("recognizes a model output failure from the workflow error name", async () => {
+    listResearchKeywords.mockResolvedValue([]);
+    listCompetitors.mockResolvedValue([]);
+    workflow.get.mockResolvedValue({
+      status: async () => ({
+        status: "errored",
+        error: {
+          name: "NoObjectGeneratedError",
+          message: "No object generated",
+        },
+      }),
+    });
+
+    await expect(getAiResearchSetup("project")).resolves.toMatchObject({
+      status: "failed",
+      failure: "model_output",
+    });
+  });
 });
 
 describe("startAiResearchSetup", () => {

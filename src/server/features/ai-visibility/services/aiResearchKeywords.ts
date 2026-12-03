@@ -86,10 +86,19 @@ async function readSetupRun(projectId: string) {
   // Only a known cause leaves the server; other workflow errors stay generic.
   if (status.status !== "complete") {
     const message = status.error?.message ?? "";
+    // Workflows keeps the error in its instance status, but does not print it
+    // to the standalone container log. A page refresh can diagnose an old
+    // failed setup without repeating paid research.
+    console.error("[ai-visibility] research setup failed", {
+      projectId,
+      status: status.status,
+      errorName: status.error?.name,
+      errorMessage: message,
+    });
     return {
       instance,
       status: "failed" as const,
-      failure: setupFailure(message),
+      failure: setupFailure(`${status.error?.name ?? ""}: ${message}`),
     };
   }
   const review = setupOutputSchema.safeParse(status.output).data?.review;
