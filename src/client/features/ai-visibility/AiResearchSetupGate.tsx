@@ -161,6 +161,16 @@ export function AiResearchSetupGate({
   const failed = status === "failed" || start.isError;
   const unreadable =
     !start.isError && setup.data.failure === "website_unreadable";
+  const failureMessage =
+    setup.data.failure === "research_timeout"
+      ? "Website research timed out. Try again in a moment."
+      : setup.data.failure === "dataforseo_auth"
+        ? "DataForSEO rejected its credentials. Check the API key on this OpenSEO server."
+        : setup.data.failure === "openrouter_key"
+          ? "OpenRouter is not configured on this OpenSEO server. Check OPENROUTER_API_KEY."
+          : setup.data.failure === "model_output"
+            ? "The AI model did not return valid research. Try again."
+            : null;
   return (
     <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
       <Card className="w-full max-w-2xl py-6 md:py-8">
@@ -185,9 +195,11 @@ export function AiResearchSetupGate({
                 <AlertDescription>
                   {unreadable
                     ? "We couldn’t read this website. Its bot protection may be blocking us. Describe your business below and try again, or check the URL in project settings."
-                    : isEveryAppClientAuthMode()
-                      ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY. Then try again."
-                      : "We couldn’t finish setting up AI visibility. Try again."}
+                    : failureMessage
+                      ? failureMessage
+                      : isEveryAppClientAuthMode()
+                        ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY. Then try again."
+                        : "We couldn’t finish setting up AI visibility. Try again."}
                 </AlertDescription>
               </Alert>
             )
