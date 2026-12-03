@@ -203,6 +203,16 @@ function createAuthenticatedFetch(
   };
 }
 
+/** Decode provider bodies that some runtimes leave gzip-compressed. */
+export async function readDataforseoResponseText(
+  response: Response,
+): Promise<string> {
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const decoded =
+    bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
+  return new TextDecoder().decode(decoded);
+}
+
 type DataforseoRequestOptions = {
   /** Maps a recognised access / billing HTTP failure to a product error. */
   classify?: DataforseoErrorClassifier;
@@ -241,12 +251,7 @@ async function requestDataforseo<TTask extends DataforseoTaskLike>(
   // in time and still run out the clock while the body streams in.
   let text: string;
   try {
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    // Some standalone runtimes pass gzip through; other runtimes decode it.
-    // Check the body signature so an already-decoded response stays untouched.
-    const decoded =
-      bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
-    text = new TextDecoder().decode(decoded);
+    text = await readDataforseoResponseText(response);
   } catch (error) {
     throw asDataforseoTimeoutError(error, url);
   }
