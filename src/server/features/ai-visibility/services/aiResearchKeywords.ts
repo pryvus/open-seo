@@ -51,6 +51,20 @@ const setupOutputSchema = z.object({
 const setupInstanceId = (projectId: string) => `ai-research-setup-${projectId}`;
 const RUNNING = ["queued", "running", "waiting", "waitingForPause", "paused"];
 
+function setupFailure(message: string) {
+  if (message.includes(WEBSITE_UNREADABLE_MESSAGE)) return "website_unreadable";
+  if (message.includes("Too many subrequests")) return "subrequest_limit";
+  if (
+    message.includes("Website research took too long") ||
+    message.includes("WorkflowTimeoutError")
+  )
+    return "research_timeout";
+  if (message.includes("DATAFORSEO_AUTH_FAILED")) return "dataforseo_auth";
+  if (message.includes("OPENROUTER_API_KEY")) return "openrouter_key";
+  if (message.includes("NoObjectGeneratedError")) return "model_output";
+  return null;
+}
+
 /** Setup researches only what is missing; the progress steps follow these. */
 function missingContext(sections: { key: string }[], competitors: unknown[]) {
   return {
@@ -75,13 +89,7 @@ async function readSetupRun(projectId: string) {
     return {
       instance,
       status: "failed" as const,
-      failure: message.includes(WEBSITE_UNREADABLE_MESSAGE)
-        ? ("website_unreadable" as const)
-        : // Setup can make more outgoing requests than the 50
-          // Cloudflare Workers Free allows, so self-hosts there fail here.
-          message.includes("Too many subrequests")
-          ? ("subrequest_limit" as const)
-          : null,
+      failure: setupFailure(message),
     };
   }
   const review = setupOutputSchema.safeParse(status.output).data?.review;

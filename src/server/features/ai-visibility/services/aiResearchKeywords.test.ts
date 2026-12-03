@@ -178,6 +178,16 @@ describe("getAiResearchSetup", () => {
       "website_unreadable",
     ],
     ["Error: Too many subrequests.", "subrequest_limit"],
+    [
+      "AppError: Website research took too long. Please try again.",
+      "research_timeout",
+    ],
+    ["AppError: DATAFORSEO_AUTH_FAILED", "dataforseo_auth"],
+    [
+      "Error: Missing required environment variable: OPENROUTER_API_KEY",
+      "openrouter_key",
+    ],
+    ["NoObjectGeneratedError: invalid JSON", "model_output"],
     ["Error: connect ECONNREFUSED 10.0.0.5:5432", null],
   ])("surfaces only a known failure cause for %s", async (message, failure) => {
     listResearchKeywords.mockResolvedValue([]);

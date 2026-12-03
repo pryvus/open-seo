@@ -165,6 +165,17 @@ export function AiResearchSetupGate({
       );
     const failed = status === "failed" || start.isError;
     const unreadable = !start.isError && data.failure === "website_unreadable";
+    const knownFailure = !start.isError ? data.failure : null;
+    const failureMessage =
+      knownFailure === "research_timeout"
+        ? "Website research timed out. Try again in a moment."
+        : knownFailure === "dataforseo_auth"
+          ? "DataForSEO rejected its credentials. Check the API key on this OpenSEO server."
+          : knownFailure === "openrouter_key"
+            ? "OpenRouter is not configured on this OpenSEO server. Check OPENROUTER_API_KEY."
+            : knownFailure === "model_output"
+              ? "The AI model did not return valid research. Try again."
+              : null;
     return (
       <div className="grid min-h-[calc(100dvh-8rem)] place-items-center">
         <section
@@ -196,9 +207,11 @@ export function AiResearchSetupGate({
                   ? "We couldn’t read this website. Its bot protection may be blocking us. Describe your business below and try again, or check the URL in project settings."
                   : !start.isError && data.failure === "subrequest_limit"
                     ? "Setup needs more outgoing requests than Cloudflare Workers Free allows (50). Upgrade to Workers Paid or run the Docker edition, then try again."
-                    : isEveryAppClientAuthMode()
-                      ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again."
-                      : "We couldn’t finish setting up AI visibility. Try again."}
+                    : failureMessage
+                      ? failureMessage
+                      : isEveryAppClientAuthMode()
+                        ? "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again."
+                        : "We couldn’t finish setting up AI visibility. Try again."}
               </span>
             </div>
           ) : null}
